@@ -23,33 +23,31 @@ int main()
     HANDLE childeRead = NULL;
     HANDLE childWrite = NULL;
     HANDLE parentRead = NULL;
-    HANDLE parendWrite = NULL;
+    HANDLE parentWrite = NULL;
 
     SECURITY_ATTRIBUTES sa = {};
     sa.bInheritHandle = TRUE;
     sa.nLength = sizeof(sa);
+    STARTUPINFOA si = {};
+    PROCESS_INFORMATION pi = {};
+    si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESTDHANDLES;
 
     BOOL childPipe = CreatePipe(
         &childeRead,
         &childWrite,
         &sa,
-        0
-    );
-
+        0);
     BOOL parentPipe = CreatePipe(
         &parentRead,
-        &parendWrite,
+        &parentWrite,
         &sa,
-        0
-    );
+        0);
 
-    STARTUPINFOA si = {};
-    PROCESS_INFORMATION pi = {};
-
-    si.cb = sizeof(si);
-    si.dwFlags = STARTF_USESTDHANDLES;
-
-    char message[] = "/K";
+    si.hStdInput = childeRead;
+    si.hStdOutput = childWrite;
+    si.hStdError = childWrite;
+    char message[] = "/K echo hello, user!";
 
     BOOL clientUdp = CreateProcessA(
         "C:\\Windows\\System32\\cmd.exe",
@@ -58,11 +56,10 @@ int main()
         NULL,
         TRUE,
         CREATE_NEW_CONSOLE,
-        NULL,
-        NULL,
+        nullptr,
+        nullptr,
         &si,
-        &pi
-    );
+        &pi);
 
     if (clientUdp)
     {
