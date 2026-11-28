@@ -1,16 +1,25 @@
 #include <iostream>
 #include <windows.h>
-#include <winsock.h>
+#include <winsock2.h>
 
 using namespace std;
 
 class StartServer
 {
 public:
-    SOCKET socket = (AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-
     StartServer()
     {
+        int serverSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+        sockaddr_in serverAddr = {};
+        serverAddr.sin_family = AF_INET;
+        serverAddr.sin_port = htons(1234);
+        serverAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+        int udpBind = bind(
+            serverSocket,
+            (sockaddr *)&serverAddr,
+            sizeof(serverAddr));
+        sockaddr_in clientAddr = {};
+        int clientAddrSize = sizeof(clientAddr);
     }
 
     ~StartServer()
@@ -34,7 +43,7 @@ int main()
     si.dwFlags = STARTF_USESTDHANDLES;
 
     HANDLE serverPipe = CreateNamedPipeA(
-        "\\\\.\\pipe\\Client",
+        "\\\\.\\pipe\\pipe",
         PIPE_ACCESS_DUPLEX,
         PIPE_TYPE_MESSAGE,
         2,
@@ -43,7 +52,7 @@ int main()
         NMPWAIT_USE_DEFAULT_WAIT,
         &sa);
 
-    char message[] = "/K echo hello, user!";
+    char message[] = "/K echo hello, user! > \\\\.\\pipe\\pipe";
 
     BOOL serverUdp = CreateProcessA(
         "C:\\Windows\\System32\\cmd.exe",
@@ -59,7 +68,9 @@ int main()
 
     if (serverUdp)
     {
-        CloseHandle(pi.hProcess);
-        CloseHandle(pi.hThread);
+        if (ConnectNamedPipe(serverPipe, NULL))
+            ;
+        // CloseHandle(pi.hProcess);
+        // CloseHandle(pi.hThread);
     }
 }
