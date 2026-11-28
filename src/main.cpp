@@ -4,16 +4,16 @@
 
 using namespace std;
 
-class StartClient
+class StartServer
 {
 public:
     SOCKET socket = (AF_INET, SOCK_DGRAM, IPPROTO_UDP);
 
-    StartClient()
+    StartServer()
     {
     }
 
-    ~StartClient()
+    ~StartServer()
     {
     }
 };
@@ -33,23 +33,19 @@ int main()
     si.cb = sizeof(si);
     si.dwFlags = STARTF_USESTDHANDLES;
 
-    BOOL childPipe = CreatePipe(
-        &childeRead,
-        &childWrite,
-        &sa,
-        0);
-    BOOL parentPipe = CreatePipe(
-        &parentRead,
-        &parentWrite,
-        &sa,
-        0);
+    HANDLE serverPipe = CreateNamedPipeA(
+        "\\\\.\\pipe\\Client",
+        PIPE_ACCESS_DUPLEX,
+        PIPE_TYPE_MESSAGE,
+        2,
+        NULL,
+        NULL,
+        NMPWAIT_USE_DEFAULT_WAIT,
+        &sa);
 
-    si.hStdInput = childeRead;
-    si.hStdOutput = childWrite;
-    si.hStdError = childWrite;
     char message[] = "/K echo hello, user!";
 
-    BOOL clientUdp = CreateProcessA(
+    BOOL serverUdp = CreateProcessA(
         "C:\\Windows\\System32\\cmd.exe",
         message,
         NULL,
@@ -61,7 +57,7 @@ int main()
         &si,
         &pi);
 
-    if (clientUdp)
+    if (serverUdp)
     {
         CloseHandle(pi.hProcess);
         CloseHandle(pi.hThread);
